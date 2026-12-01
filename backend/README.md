@@ -69,6 +69,10 @@ WHERE order_no = ? AND status = '1'
 ### 4. Drools 规则引擎动态计费
 计费规则以字符串形式存储在数据库中，通过 Drools **动态编译为规则**并执行，后台修改收费标准后**无需重启服务**即可实时生效，支持按充电时长分段计费、免费时长等灵活规则。
 
+编译产物按 **规则内容 MD5** 缓存 `KieContainer`，同一段规则只编译一次；每条规则写入独立的 `ReleaseId`（`com.share.rules:fee-rule:<md5>`），消除多规则共用默认 GAV 时并发取到他人编译产物的隐患。
+
+压测实测（同一份 JMX、同一台机器、只改这一个类）：吞吐 **156 → 2588 req/s（16.6×）**，P95 **413 → 24 ms**，服务端 CPU **10.8 → 2.3 核（/24）**，183 万次请求期间编译日志仅 1 条。完整数据与实验设计见 [loadtest/LOADTEST-REPORT.md](loadtest/LOADTEST-REPORT.md)。
+
 ### 5. EMQX MQTT 物联网设备接入
 充电宝硬件通过 **EMQX** MQTT Broker 接入，采用 **QoS 2（四步握手）** 保证消息不丢失、不重复；实现扫码租借、归还上桩等设备指令的下发与状态上报。
 
@@ -79,6 +83,7 @@ WHERE order_no = ? AND status = '1'
 
 ```
 ├── backend/        // 后端微服务（share-* 全部模块，含 sql/ 数据库脚本）
+│   └── loadtest/   // JMeter 压测体系（计费引擎 / 缓存三防）+ 压测报告
 ├── admin-ui/       // 后台管理前端（Vue3 + Element Plus）
 ├── miniprogram/    // 微信小程序（uni-app）
 ├── ai-report/      // AI 订单报表模块（Spring AI + DeepSeek）

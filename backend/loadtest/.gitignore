@@ -1,0 +1,5 @@
+# 压测产物不入库
+results/
+*.jtl
+jmeter.log
+__pycache__/
